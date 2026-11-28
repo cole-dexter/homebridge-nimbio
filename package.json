@@ -6,13 +6,13 @@
   "description": "Homebridge plugin for Nimbio cellular smart gate openers",
   "author": "homebridge-nimbio contributors",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/bob138/homebridge-nimbio#readme",
+  "homepage": "https://github.com/cole-dexter/homebridge-nimbio#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/bob138/homebridge-nimbio.git"
+    "url": "https://github.com/cole-dexter/homebridge-nimbio.git"
   },
   "bugs": {
-    "url": "https://github.com/bob138/homebridge-nimbio/issues"
+    "url": "https://github.com/cole-dexter/homebridge-nimbio/issues"
   },
   "keywords": [
     "homebridge-plugin",

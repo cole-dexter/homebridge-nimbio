@@ -126,7 +126,7 @@ Check Homebridge logs (**Status → Logs**) for lines mentioning `Nimbio` if som
 
 ## Support
 
-Bug reports and feature requests: [GitHub Issues](https://github.com/bob138/homebridge-nimbio/issues).
+Bug reports and feature requests: [GitHub Issues](https://github.com/cole-dexter/homebridge-nimbio/issues).
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
