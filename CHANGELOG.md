@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.1.1] - 2026-11-28
+
+### Changed
+
+- Update the GitHub repository, homepage, and issue tracker links after the account rename to `cole-dexter`.
+
 ## [1.1.0] - 2026-09-18
 
 ### Changed
