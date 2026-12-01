@@ -4,6 +4,7 @@ import type {
   DynamicPlatformPlugin,
   Logging,
   PlatformAccessory,
+  PlatformConfig,
   Service,
 } from 'homebridge';
 
@@ -26,14 +27,13 @@ export class NimbioPlatform implements DynamicPlatformPlugin {
 
   public readonly accessories = new Map<string, PlatformAccessory>();
   private readonly handlers = new Map<string, Handler>();
-  private readonly discoveredCacheUUIDs: string[] = [];
 
   private resolved!: ResolvedConfig;
   private nimbio!: NimbioApi;
 
   constructor(
     public readonly log: Logging,
-    public readonly config: Record<string, unknown>,
+    public readonly config: PlatformConfig,
     public readonly api: API,
   ) {
     this.Service = api.hap.Service;
@@ -89,11 +89,11 @@ export class NimbioPlatform implements DynamicPlatformPlugin {
       return;
     }
 
-    this.discoveredCacheUUIDs.length = 0;
+    const discoveredUUIDs = new Set<string>();
 
     for (const device of discovered) {
       const uuid = this.api.hap.uuid.generate(device.uniqueId);
-      this.discoveredCacheUUIDs.push(uuid);
+      discoveredUUIDs.add(uuid);
 
       const name = displayNameForLatch(device, {
         namePrefix: this.resolved.namePrefix,
@@ -105,8 +105,8 @@ export class NimbioPlatform implements DynamicPlatformPlugin {
         this.log.info('Restoring existing accessory from cache:', existing.displayName);
         existing.context.device = device;
         existing.displayName = name;
-        this.api.updatePlatformAccessories([existing]);
         this.attachHandler(existing as PlatformAccessory<GateAccessoryContext | SwitchAccessoryContext>, device);
+        this.api.updatePlatformAccessories([existing]);
       } else {
         this.log.info('Adding new accessory:', name);
         const accessory = new this.api.platformAccessory<GateAccessoryContext | SwitchAccessoryContext>(name, uuid);
@@ -118,7 +118,7 @@ export class NimbioPlatform implements DynamicPlatformPlugin {
     }
 
     for (const [uuid, accessory] of this.accessories) {
-      if (!this.discoveredCacheUUIDs.includes(uuid)) {
+      if (!discoveredUUIDs.has(uuid)) {
         this.log.info('Removing existing accessory from cache:', accessory.displayName);
         this.handlers.get(uuid)?.destroy();
         this.handlers.delete(uuid);

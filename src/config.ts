@@ -76,6 +76,9 @@ function asStringMap(value: unknown): Record<string, string> {
 }
 
 function clampInt(value: unknown, fallback: number, min: number, max: number): number {
+  if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) {
+    return fallback;
+  }
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n)) {
     return fallback;

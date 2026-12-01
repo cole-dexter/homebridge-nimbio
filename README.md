@@ -7,7 +7,7 @@ This plugin follows the [Homebridge Verified Plugins](https://github.com/homebri
 ## Requirements
 
 - [Homebridge](https://homebridge.io/) v1.8+ (or v2)
-- Node.js **22** or **24** (current Homebridge-supported LTS versions)
+- Node.js **22**, **24**, or **26** (current Homebridge-supported LTS versions)
 - A Nimbio account with a **live** API key that can open your gate
 - Network access from the Homebridge host to `https://api.nimbio.com`
 

@@ -17,6 +17,9 @@ function asStringMap(value) {
     return out;
 }
 function clampInt(value, fallback, min, max) {
+    if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) {
+        return fallback;
+    }
     const n = typeof value === 'number' ? value : Number(value);
     if (!Number.isFinite(n)) {
         return fallback;

@@ -22,5 +22,6 @@ export declare class SwitchAccessory {
     constructor(platform: NimbioPlatform, accessory: PlatformAccessory<SwitchAccessoryContext>, api: NimbioApi, config: ResolvedConfig);
     destroy(): void;
     updateFromDiscovery(device: DiscoveredLatch): void;
+    private clearOffTimer;
     private handleSetOn;
 }

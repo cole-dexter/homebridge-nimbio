@@ -1,4 +1,5 @@
 src/
+test/
 tsconfig.json
 eslint.config.js
 nodemon.json
