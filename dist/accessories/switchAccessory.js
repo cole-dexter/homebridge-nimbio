@@ -25,6 +25,10 @@ export class SwitchAccessory {
             .setCharacteristic(Characteristic.Model, MODEL)
             .setCharacteristic(Characteristic.SerialNumber, this.device.latchId)
             .setCharacteristic(Characteristic.FirmwareRevision, PLUGIN_VERSION);
+        const staleGate = this.accessory.getService(this.platform.Service.GarageDoorOpener);
+        if (staleGate) {
+            this.accessory.removeService(staleGate);
+        }
         this.service = this.accessory.getService(this.platform.Service.Switch)
             || this.accessory.addService(this.platform.Service.Switch);
         this.service.setCharacteristic(Characteristic.Name, this.accessory.displayName);
@@ -34,14 +38,18 @@ export class SwitchAccessory {
         this.service.updateCharacteristic(Characteristic.On, false);
     }
     destroy() {
-        if (this.offTimer) {
-            clearTimeout(this.offTimer);
-            this.offTimer = null;
-        }
+        this.clearOffTimer();
     }
     updateFromDiscovery(device) {
         this.accessory.context.device = device;
         Object.assign(this.device, device);
+        this.service.updateCharacteristic(this.platform.Characteristic.Name, this.accessory.displayName);
+    }
+    clearOffTimer() {
+        if (this.offTimer) {
+            clearTimeout(this.offTimer);
+            this.offTimer = null;
+        }
     }
     async handleSetOn(value) {
         const { api: hbApi } = this.platform;
@@ -52,31 +60,31 @@ export class SwitchAccessory {
         }
         if (this.busy) {
             this.platform.log.warn(`${this.accessory.displayName}: open already in progress`);
-            this.service.updateCharacteristic(this.platform.Characteristic.On, false);
-            this.on = false;
             return;
         }
         this.busy = true;
+        this.clearOffTimer();
         this.on = true;
         this.platform.log.info(`${this.accessory.displayName}: requesting Nimbio open (${this.device.scope} latch ${this.device.latchId})`);
         try {
             await openLatch(this.api, this.device, this.config.openNote);
             this.platform.log.info(`${this.accessory.displayName}: Nimbio open confirmed`);
+            // Momentary: flip back Off shortly so the switch can be tapped again.
+            this.offTimer = setTimeout(() => {
+                this.offTimer = null;
+                this.on = false;
+                this.service.updateCharacteristic(this.platform.Characteristic.On, false);
+            }, 750);
+            this.offTimer.unref?.();
         }
         catch (error) {
             this.platform.log.error(`${this.accessory.displayName}: open failed:`, error);
             this.on = false;
             this.service.updateCharacteristic(this.platform.Characteristic.On, false);
-            throw new hbApi.hap.HapStatusError(-70402 /* hbApi.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE */);
+            throw new hbApi.hap.HapStatusError(hbApi.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
         }
         finally {
             this.busy = false;
-            // Momentary: flip back Off shortly so the switch can be tapped again.
-            this.offTimer = setTimeout(() => {
-                this.on = false;
-                this.service.updateCharacteristic(this.platform.Characteristic.On, false);
-            }, 750);
-            this.offTimer.unref?.();
         }
     }
 }

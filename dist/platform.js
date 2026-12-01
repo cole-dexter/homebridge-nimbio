@@ -16,7 +16,6 @@ export class NimbioPlatform {
     Characteristic;
     accessories = new Map();
     handlers = new Map();
-    discoveredCacheUUIDs = [];
     resolved;
     nimbio;
     constructor(log, config, api) {
@@ -67,10 +66,10 @@ export class NimbioPlatform {
             this.log.error('Failed to discover Nimbio latches:', error);
             return;
         }
-        this.discoveredCacheUUIDs.length = 0;
+        const discoveredUUIDs = new Set();
         for (const device of discovered) {
             const uuid = this.api.hap.uuid.generate(device.uniqueId);
-            this.discoveredCacheUUIDs.push(uuid);
+            discoveredUUIDs.add(uuid);
             const name = displayNameForLatch(device, {
                 namePrefix: this.resolved.namePrefix,
                 latchNames: this.resolved.latchNames,
@@ -80,8 +79,8 @@ export class NimbioPlatform {
                 this.log.info('Restoring existing accessory from cache:', existing.displayName);
                 existing.context.device = device;
                 existing.displayName = name;
-                this.api.updatePlatformAccessories([existing]);
                 this.attachHandler(existing, device);
+                this.api.updatePlatformAccessories([existing]);
             }
             else {
                 this.log.info('Adding new accessory:', name);
@@ -93,7 +92,7 @@ export class NimbioPlatform {
             }
         }
         for (const [uuid, accessory] of this.accessories) {
-            if (!this.discoveredCacheUUIDs.includes(uuid)) {
+            if (!discoveredUUIDs.has(uuid)) {
                 this.log.info('Removing existing accessory from cache:', accessory.displayName);
                 this.handlers.get(uuid)?.destroy();
                 this.handlers.delete(uuid);

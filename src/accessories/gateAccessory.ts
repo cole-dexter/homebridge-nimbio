@@ -55,6 +55,11 @@ export class GateAccessory {
       .setCharacteristic(Characteristic.SerialNumber, this.device.latchId)
       .setCharacteristic(Characteristic.FirmwareRevision, PLUGIN_VERSION);
 
+    const staleSwitch = this.accessory.getService(this.platform.Service.Switch);
+    if (staleSwitch) {
+      this.accessory.removeService(staleSwitch);
+    }
+
     this.service = this.accessory.getService(this.platform.Service.GarageDoorOpener)
       || this.accessory.addService(this.platform.Service.GarageDoorOpener);
 
@@ -94,6 +99,7 @@ export class GateAccessory {
     this.accessory.context.device = device;
     Object.assign(this.device, device);
     this.obstruction = Boolean(device.offline);
+    this.service.updateCharacteristic(this.platform.Characteristic.Name, this.accessory.displayName);
     this.service.updateCharacteristic(this.platform.Characteristic.ObstructionDetected, this.obstruction);
 
     if (this.usesSensedStatus()) {
@@ -185,6 +191,7 @@ export class GateAccessory {
 
     if (closingLeadMs > 0) {
       this.closingLeadTimer = setTimeout(() => {
+        this.closingLeadTimer = null;
         const { Characteristic } = this.platform;
         this.currentState = Characteristic.CurrentDoorState.CLOSING;
         this.targetState = Characteristic.TargetDoorState.CLOSED;
@@ -195,6 +202,7 @@ export class GateAccessory {
     }
 
     this.autoCloseTimer = setTimeout(() => {
+      this.autoCloseTimer = null;
       const { Characteristic } = this.platform;
       this.currentState = Characteristic.CurrentDoorState.CLOSED;
       this.targetState = Characteristic.TargetDoorState.CLOSED;
@@ -210,11 +218,22 @@ export class GateAccessory {
     const target = value as number;
 
     if (target === Characteristic.TargetDoorState.CLOSED) {
+      const previousCurrentState = this.currentState;
+      const previousTargetState = this.targetState;
       this.clearAutoClose();
       this.targetState = Characteristic.TargetDoorState.CLOSED;
 
       if (this.config.pulseOnClose) {
-        await this.pulse('close');
+        try {
+          await this.pulse('close');
+        } catch (error) {
+          this.targetState = previousTargetState;
+          this.currentState = previousCurrentState;
+          this.service.updateCharacteristic(Characteristic.TargetDoorState, this.targetState);
+          this.service.updateCharacteristic(Characteristic.CurrentDoorState, this.currentState);
+          this.platform.log.error(`${this.accessory.displayName}: close failed:`, error);
+          throw new hbApi.hap.HapStatusError(hbApi.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+        }
         return;
       }
 
